@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>人员管理</h2>
+        <button class="btn btn-primary" onclick="showAddModal()">+ 添加人员</button>
+    </div>
+    
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #e0e0e0;">
+                <th style="text-align: left; padding: 12px;">姓名</th>
+                <th style="text-align: left; padding: 12px;">部门</th>
+                <th style="text-align: left; padding: 12px;">联系方式</th>
+                <th style="text-align: left; padding: 12px;">状态</th>
+                <th style="text-align: left; padding: 12px;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for person in people %}
+            <tr style="border-bottom: 1px solid #e0e0e0;">
+                <td style="padding: 12px;"><a href="/person/{{ person.id }}">{{ person.name }}</a></td>
+                <td style="padding: 12px;">{{ person.department or '-' }}</td>
+                <td style="padding: 12px;">{{ person.contact or '-' }}</td>
+                <td style="padding: 12px;">
+                    <span style="padding: 4px 12px; border-radius: 12px; font-size: 14px; 
+                        background: {{ '#e8f5e9' if person.is_active else '#ffebee' }};
+                        color: {{ '#2e7d32' if person.is_active else '#c62828' }}">
+                        {{ '启用' if person.is_active else '停用' }}
+                    </span>
+                </td>
+                <td style="padding: 12px;">
+                    <button class="btn" style="padding: 6px 12px; font-size: 14px;" onclick="editPerson('{{ person.id }}')">编辑</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="personModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 12px; padding: 24px; width: 90%; max-width: 400px;">
+        <h3 id="modalTitle" style="margin-bottom: 20px;">添加人员</h3>
+        <input type="hidden" id="personId">
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">姓名 *</label>
+            <input type="text" id="personName" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">部门</label>
+            <input type="text" id="personDept" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;">
+        </div>
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px;">联系方式</label>
+            <input type="text" id="personContact" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;">
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer;" onclick="closeModal()">取消</button>
+            <button class="btn btn-primary" style="flex: 1;" onclick="savePerson()">保存</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showAddModal() {
+    document.getElementById('modalTitle').textContent = '添加人员';
+    document.getElementById('personId').value = '';
+    document.getElementById('personName').value = '';
+    document.getElementById('personDept').value = '';
+    document.getElementById('personContact').value = '';
+    document.getElementById('personModal').style.display = 'flex';
+}
+
+async function editPerson(id) {
+    try {
+        const response = await fetch('/api/person/' + id);
+        const person = await response.json();
+        document.getElementById('modalTitle').textContent = '编辑人员';
+        document.getElementById('personId').value = person.id;
+        document.getElementById('personName').value = person.name;
+        document.getElementById('personDept').value = person.department || '';
+        document.getElementById('personContact').value = person.contact || '';
+        document.getElementById('personModal').style.display = 'flex';
+    } catch (e) {
+        showToast('获取人员信息失败', 'error');
+    }
+}
+
+function closeModal() {
+    document.getElementById('personModal').style.display = 'none';
+}
+
+async function togglePerson(id) {
+    try {
+        const response = await fetch('/api/person/' + id + '/toggle', { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (e) {
+        showToast('操作失败', 'error');
+    }
+}
+
+async function deletePerson(id) {
+    if (!confirm('确定要删除该人员吗？此操作不可撤销。')) return;
+    try {
+        const response = await fetch('/api/person/' + id + '/delete', { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (e) {
+        showToast('删除失败', 'error');
+    }
+}
+
+async function savePerson() {
+    const name = document.getElementById('personName').value.trim();
+    if (!name) {
+        showToast('请输入姓名', 'error');
+        return;
+    }
+    
+    const id = document.getElementById('personId').value;
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('department', document.getElementById('personDept').value.trim());
+    formData.append('contact', document.getElementById('personContact').value.trim());
+    
+    try {
+        const url = id ? '/api/person/' + id : '/api/person';
+        const response = await fetch(url, {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (e) {
+        showToast('保存失败', 'error');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2 style="margin-bottom: 20px;">系统设置</h2>
+    
+    <form method="POST">
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500;">活动名称</label>
+            <input type="text" name="activity_name" value="{{ config.activity_name }}" 
+                style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+        </div>
+        
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500;">最短有效时长(分钟)</label>
+            <input type="number" name="min_duration" value="{{ config.min_duration }}" min="1"
+                style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+            <p style="margin-top: 5px; color: #666; font-size: 14px;">短于此时长的记录将不计入统计</p>
+        </div>
+        
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500;">自动签退时间</label>
+            <input type="time" name="auto_checkout_time" value="{{ config.auto_checkout_time }}"
+                style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+            <p style="margin-top: 5px; color: #666; font-size: 14px;">跨日未签退的记录将在此时间自动签退</p>
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 15px;">保存设置</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 20px;">数据管理</h3>
+    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+        <button class="btn btn-primary" onclick="showToast('备份功能开发中')">备份数据</button>
+        <button class="btn btn-primary" onclick="showToast('恢复功能开发中')">恢复数据</button>
+        <button class="btn btn-danger" onclick="showToast('清空功能开发中')">清空所有数据</button>
+    </div>
+</div>
+{% endblock %}
