@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>月度统计报表</h2>
+        <div style="display: flex; gap: 10px;">
+            <input type="month" id="monthSelect" value="{{ current_month }}" 
+                style="padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;">
+            <button class="btn btn-primary" onclick="changeMonth()">查询</button>
+            <a href="/export/monthly/{{ current_month }}" class="btn btn-primary">导出CSV</a>
+        </div>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p><strong>{{ current_month }} 总访问量:</strong> {{ report.total_visits }} 人次</p>
+    </div>
+    
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #e0e0e0;">
+                <th style="text-align: left; padding: 12px;">姓名</th>
+                <th style="text-align: left; padding: 12px;">出勤次数</th>
+                <th style="text-align: left; padding: 12px;">总时长(分钟)</th>
+                <th style="text-align: left; padding: 12px;">平均停留(分钟)</th>
+                <th style="text-align: left; padding: 12px;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for stat in report.person_stats %}
+            <tr style="border-bottom: 1px solid #e0e0e0;">
+                <td style="padding: 12px;"><a href="/person/{{ stat.person_id }}">{{ stat.person_name }}</a></td>
+                <td style="padding: 12px;">{{ stat.visit_count }}</td>
+                <td style="padding: 12px;">{{ stat.total_duration }}</td>
+                <td style="padding: 12px;">{{ stat.avg_duration }}</td>
+                <td style="padding: 12px;">
+                    <a href="/person/{{ stat.person_id }}" class="btn" style="padding: 6px 12px; font-size: 14px;">查看详情</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function changeMonth() {
+    const month = document.getElementById('monthSelect').value;
+    window.location.href = '/stats?month=' + month;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .checkin-area {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .input-section {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    #queryInput {
+        width: 100%;
+        padding: 20px 24px;
+        font-size: 24px;
+        border: 3px solid #e0e0e0;
+        border-radius: 12px;
+        outline: none;
+    }
+    #queryInput:focus {
+        border-color: #4CAF50;
+    }
+    .suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        margin-top: 5px;
+        max-height: 200px;
+        overflow-y: auto;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 100;
+        display: none;
+    }
+    .suggestion-item {
+        padding: 12px 20px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+    }
+    .suggestion-item:hover {
+        background: #f5f5f5;
+    }
+    .action-buttons {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    .action-buttons button {
+        flex: 1;
+        padding: 24px;
+        font-size: 20px;
+        border: none;
+        border-radius: 12px;
+        color: white;
+        cursor: pointer;
+    }
+    .btn-checkin {
+        background: linear-gradient(135deg, #4CAF50, #45a049);
+    }
+    .btn-checkout {
+        background: linear-gradient(135deg, #ff9800, #f57c00);
+    }
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .stat-value {
+        font-size: 36px;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+    .stat-label {
+        margin-top: 5px;
+        color: #666;
+    }
+    .present-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .present-item {
+        background: #e8f5e9;
+        padding: 10px 16px;
+        border-radius: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkin-area">
+    <div class="card">
+        <div class="input-section">
+            <input type="text" id="queryInput" placeholder="输入姓名或工号..." autocomplete="off">
+            <div id="suggestions" class="suggestions"></div>
+        </div>
+        <div class="action-buttons">
+            <button class="btn-checkin" onclick="checkIn()">✅ 签到</button>
+            <button class="btn-checkout" onclick="checkOut()">🚪 签退</button>
+        </div>
+    </div>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-value">{{ present|length }}</div>
+        <div class="stat-label">当前在场</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ daily_stats.check_in_count }}</div>
+        <div class="stat-label">今日签到</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ daily_stats.check_out_count }}</div>
+        <div class="stat-label">今日签退</div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 15px;">当前在场人员</h3>
+    <div class="present-list" id="presentList">
+        {% for p in present %}
+        <div class="present-item">
+            {{ p.person_name }} ({{ p.duration }}分钟)
+        </div>
+        {% else %}
+        <div style="color: #999;">暂无在场人员</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedSuggestionIndex = -1;
+const queryInput = document.getElementById('queryInput');
+const suggestions = document.getElementById('suggestions');
+
+queryInput.addEventListener('input', function() {
+    const query = this.value.trim();
+    if (!query) {
+        suggestions.style.display = 'none';
+        return;
+    }
+
+    fetch(`/api/search_people?q=${encodeURIComponent(query)}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.length) {
+                suggestions.innerHTML = data.map((p, i) => `
+                    <div class="suggestion-item" onclick="selectPerson('${p.name}')">
+                        <span>${p.name}</span>
+                        ${p.department ? `<span style="color:#666;font-size:14px">${p.department}</span>` : ''}
+                    </div>
+                `).join('');
+                suggestions.style.display = 'block';
+            } else {
+                suggestions.style.display = 'none';
+            }
+        });
+});
+
+queryInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        if (suggestions.style.display === 'block') {
+            const items = suggestions.querySelectorAll('.suggestion-item');
+            if (items.length) items[0].click();
+        }
+    }
+});
+
+function selectPerson(name) {
+    queryInput.value = name;
+    suggestions.style.display = 'none';
+}
+
+function checkIn() {
+    const query = queryInput.value.trim();
+    if (!query) return;
+    
+    const formData = new FormData();
+    formData.append('query', query);
+    
+    fetch('/api/check_in', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            showToast(data.message, data.success ? 'success' : 'error');
+            if (data.success) queryInput.value = '';
+            updatePresentList();
+        });
+}
+
+function checkOut() {
+    const query = queryInput.value.trim();
+    if (!query) return;
+    
+    const formData = new FormData();
+    formData.append('query', query);
+    
+    fetch('/api/check_out', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            showToast(data.message, data.success ? 'success' : 'error');
+            if (data.success) queryInput.value = '';
+            updatePresentList();
+        });
+}
+
+function updatePresentList() {
+    fetch('/api/present')
+        .then(r => r.json())
+        .then(data => {
+            const list = document.getElementById('presentList');
+            if (data.length) {
+                list.innerHTML = data.map(p => `
+                    <div class="present-item">
+                        ${p.person_name} (${p.duration}分钟)
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<div style="color: #999;">暂无在场人员</div>';
+            }
+        });
+}
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.input-section')) {
+        suggestions.style.display = 'none';
+    }
+});
+
+setInterval(updatePresentList, 30000);
+</script>
+{% endblock %}

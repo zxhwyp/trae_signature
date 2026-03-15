@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+        <div>
+            <h2>{{ person.name }}</h2>
+            <p style="color: #666; margin-top: 5px;">
+                {{ person.department or '未设置部门' }} | 
+                {{ person.contact or '未设置联系方式' }}
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <input type="month" id="monthSelect" value="{{ month }}" 
+                style="padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;">
+            <button class="btn btn-primary" onclick="changeMonth()">查询</button>
+            <a href="/people" class="btn">返回列表</a>
+        </div>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+        <div style="background: #e8f5e9; padding: 20px; border-radius: 8px;">
+            <h3 style="font-size: 14px; color: #2e7d32; margin-bottom: 8px;">出勤次数</h3>
+            <p style="font-size: 36px; font-weight: bold; color: #2e7d32;">{{ stats.visit_count }}</p>
+        </div>
+        <div style="background: #e3f2fd; padding: 20px; border-radius: 8px;">
+            <h3 style="font-size: 14px; color: #1565c0; margin-bottom: 8px;">有效天数</h3>
+            <p style="font-size: 36px; font-weight: bold; color: #1565c0;">{{ stats.valid_days }}</p>
+        </div>
+        <div style="background: #f3e5f5; padding: 20px; border-radius: 8px;">
+            <h3 style="font-size: 14px; color: #7b1fa2; margin-bottom: 8px;">总时长(分钟)</h3>
+            <p style="font-size: 36px; font-weight: bold; color: #7b1fa2;">{{ stats.total_duration }}</p>
+        </div>
+        <div style="background: #fff3e0; padding: 20px; border-radius: 8px;">
+            <h3 style="font-size: 14px; color: #f57c00; margin-bottom: 8px;">平均时长(分钟)</h3>
+            <p style="font-size: 36px; font-weight: bold; color: #f57c00;">{{ stats.avg_duration }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 20px;">{{ month }} 出勤记录</h3>
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #e0e0e0;">
+                <th style="text-align: left; padding: 12px;">日期</th>
+                <th style="text-align: left; padding: 12px;">签到时间</th>
+                <th style="text-align: left; padding: 12px;">签退时间</th>
+                <th style="text-align: left; padding: 12px;">停留时长</th>
+                <th style="text-align: left; padding: 12px;">状态</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in stats.records %}
+            <tr style="border-bottom: 1px solid #e0e0e0;">
+                <td style="padding: 12px;">{{ record.check_in_time.strftime('%Y-%m-%d') }}</td>
+                <td style="padding: 12px;">{{ record.check_in_time.strftime('%H:%M:%S') }}</td>
+                <td style="padding: 12px;">{{ record.check_out_time.strftime('%H:%M:%S') if record.check_out_time else '未签退' }}</td>
+                <td style="padding: 12px;">{{ record.duration if record.duration else '-' }} 分钟</td>
+                <td style="padding: 12px;">
+                    {% if not record.check_out_time %}
+                        <span style="padding: 4px 12px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; font-size: 14px;">在场中</span>
+                    {% elif record.duration and record.duration >= 5 %}
+                        <span style="padding: 4px 12px; border-radius: 12px; background: #e3f2fd; color: #1565c0; font-size: 14px;">有效</span>
+                    {% else %}
+                        <span style="padding: 4px 12px; border-radius: 12px; background: #ffebee; color: #c62828; font-size: 14px;">过短</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function changeMonth() {
+    const month = document.getElementById('monthSelect').value;
+    window.location.href = window.location.pathname + '?month=' + month;
+}
+</script>
+{% endblock %}
